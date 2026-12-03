@@ -77,3 +77,12 @@ PROGRAM spin
 user_spin_start:
     jmp user_spin_start
 user_spin_end:
+
+// reads the kernel's first page, mapped but not USER, so this has to page fault
+PROGRAM fault
+user_fault_start:
+    mov $0x100000, %eax
+    mov (%rax), %rax
+    mov $SYS_EXIT, %eax
+    syscall
+user_fault_end:

@@ -13,6 +13,7 @@
 
 extern const uint8_t user_hello_start[], user_hello_end[];
 extern const uint8_t user_spin_start[], user_spin_end[];
+extern const uint8_t user_fault_start[], user_fault_end[];
 
 typedef struct {
     const char *name;
@@ -23,6 +24,7 @@ typedef struct {
 static const program_t programs[] = {
     {"hello", user_hello_start, user_hello_end},
     {"spin", user_spin_start, user_spin_end},
+    {"fault", user_fault_start, user_fault_end},
 };
 
 #define PROGRAM_COUNT (sizeof(programs) / sizeof(programs[0]))

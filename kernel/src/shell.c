@@ -190,7 +190,7 @@ static void cmd_run(char *args) {
     int pid = user_spawn(args);
 
     if (pid == -2) {
-        console_write("usage: run <hello|spin>\n");
+        console_write("usage: run <hello|spin|fault>\n");
         return;
     }
     if (pid < 0) {
@@ -291,7 +291,7 @@ static const command_t commands[] = {
     {"echo", "<text>", cmd_echo},
     {"ps", "", cmd_ps},
     {"spawn", "<counter|busy|heap> [name]", cmd_spawn},
-    {"run", "<hello|spin>", cmd_run},
+    {"run", "<hello|spin|fault>", cmd_run},
     {"kill", "<pid>", cmd_kill},
     {"meminfo", "", cmd_meminfo},
     {"memmap", "", cmd_memmap},
