@@ -1,10 +1,10 @@
 #include <stdint.h>
 
+#include "gdt.h"
 #include "idt.h"
 
 #define IDT_ENTRIES 256
 #define IDT_INT_GATE 0x8E
-#define KERNEL_CODE_SELECTOR 0x08
 #define VEC_DOUBLE_FAULT 8
 
 typedef struct __attribute__((packed)) {
@@ -34,7 +34,7 @@ static void set_gate(uint8_t vector, void (*handler)(void), uint8_t ist) {
 
     idt[vector] = (idt_entry_t){
         .offset_low = (uint16_t)addr,
-        .selector = KERNEL_CODE_SELECTOR,
+        .selector = GDT_KERNEL_CODE,
         .ist = ist,
         .type_attr = IDT_INT_GATE,
         .offset_mid = (uint16_t)(addr >> 16),

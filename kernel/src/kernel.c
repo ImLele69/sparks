@@ -4,6 +4,7 @@
 #include "calc.h"
 #include "console.h"
 #include "fb.h"
+#include "gdt.h"
 #include "heap.h"
 #include "idt.h"
 #include "keyboard.h"
@@ -17,7 +18,6 @@
 #include "shell.h"
 #include "task.h"
 #include "terminal.h"
-#include "tss.h"
 #include "wm.h"
 
 #define HEAP_BASE 0x200000000ULL // 8GiB, well clear of everything else
@@ -76,7 +76,7 @@ void kernel_main(uint32_t mb_info_addr) {
     serial_write("sparks: serial up\n");
 
     idt_init();
-    tss_init();
+    gdt_init();
     pmm_init(mb_info_addr);
     selftest_paging();
 

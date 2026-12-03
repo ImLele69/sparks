@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "gdt.h"
 #include "heap.h"
 #include "kstring.h"
 #include "pit.h"
@@ -156,6 +157,10 @@ void task_yield(void) {
 
     if (next != prev) {
         current_task = next;
+        // kernel_main never goes to ring 3, so it doesn't need an rsp0
+        if (tasks[next].stack != NULL) {
+            tss_set_rsp0((uint64_t)(tasks[next].stack + TASK_STACK_SIZE));
+        }
         task_switch(&tasks[prev].rsp, tasks[next].rsp);
     }
 
