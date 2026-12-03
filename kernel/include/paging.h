@@ -23,6 +23,8 @@ uint64_t paging_kernel_space(void);
 uint64_t paging_new_space(void);
 // virt must be in [USER_BASE, USER_END). -1 if out of memory
 int paging_map_user(uint64_t space, uint64_t virt_addr, uint64_t phys_addr, uint64_t flags);
+// 1 if every byte of [virt, virt + len) is mapped present and USER in space
+int paging_user_range(uint64_t space, uint64_t virt_addr, uint64_t len);
 // frees every user page and table, then the P4 itself. never the loaded one
 void paging_free_space(uint64_t space);
 

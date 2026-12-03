@@ -32,6 +32,8 @@ void task_block(void);
 void task_wake(uint32_t pid);
 
 uint32_t task_current_pid(void);
+// what's in CR3 while the current task runs
+uint64_t task_current_space(void);
 int task_alive(uint32_t pid);
 
 // for ps. 0 if the slot is empty

@@ -7,6 +7,7 @@
 #include "paging.h"
 #include "pit.h"
 #include "sync.h"
+#include "syscall.h"
 #include "task.h"
 
 #define TASK_STACK_SIZE (16 * 1024)
@@ -165,9 +166,11 @@ void task_yield(void) {
 
     if (next != prev) {
         current_task = next;
-        // kernel_main never goes to ring 3, so it doesn't need an rsp0
+        // kernel_main never goes to ring 3, so it doesn't need a kernel stack
         if (tasks[next].stack != NULL) {
-            tss_set_rsp0((uint64_t)(tasks[next].stack + TASK_STACK_SIZE));
+            uint64_t top = (uint64_t)(tasks[next].stack + TASK_STACK_SIZE);
+            tss_set_rsp0(top);
+            syscall_set_kernel_stack(top);
         }
         // both stacks are on the kernel heap, mapped in every space, so it's
         // fine to change spaces before actually switching
@@ -262,6 +265,10 @@ void task_wake(uint32_t pid) {
 
 uint32_t task_current_pid(void) {
     return tasks[current_task].pid;
+}
+
+uint64_t task_current_space(void) {
+    return tasks[current_task].cr3;
 }
 
 int task_alive(uint32_t pid) {

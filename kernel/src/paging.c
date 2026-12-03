@@ -85,6 +85,34 @@ int paging_map_user(uint64_t space, uint64_t virt_addr, uint64_t phys_addr, uint
     return map_in((uint64_t *)space, virt_addr, phys_addr, flags | PAGE_USER, PAGE_USER);
 }
 
+static int user_page(uint64_t *p4, uint64_t virt_addr) {
+    uint64_t *table = p4;
+
+    for (int shift = 39; shift >= 12; shift -= 9) {
+        uint64_t entry = table[(virt_addr >> shift) & 0x1FF];
+        if ((entry & (PAGE_PRESENT | PAGE_USER)) != (PAGE_PRESENT | PAGE_USER)) {
+            return 0;
+        }
+        table = table_at(entry);
+    }
+    return 1;
+}
+
+int paging_user_range(uint64_t space, uint64_t virt_addr, uint64_t len) {
+    if (virt_addr < USER_BASE || virt_addr >= USER_END || len > USER_END - virt_addr) {
+        return 0;
+    }
+
+    uint64_t first = virt_addr & ~0xFFFULL;
+    uint64_t last = len ? (virt_addr + len - 1) & ~0xFFFULL : first;
+    for (uint64_t page = first; page <= last; page += 0x1000) {
+        if (!user_page((uint64_t *)space, page)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 static void free_level(uint64_t *table, int level) {
     for (int i = 0; i < ENTRIES_PER_TABLE; i++) {
         if (table[i] & PAGE_PRESENT) {

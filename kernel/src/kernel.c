@@ -16,6 +16,7 @@
 #include "rtc.h"
 #include "serial.h"
 #include "shell.h"
+#include "syscall.h"
 #include "task.h"
 #include "terminal.h"
 #include "wm.h"
@@ -77,6 +78,7 @@ void kernel_main(uint32_t mb_info_addr) {
 
     idt_init();
     gdt_init();
+    syscall_init();
     pmm_init(mb_info_addr);
     selftest_paging();
 
