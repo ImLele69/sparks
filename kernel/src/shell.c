@@ -8,6 +8,7 @@
 #include "mouse.h"
 #include "pit.h"
 #include "pmm.h"
+#include "rtc.h"
 #include "shell.h"
 #include "task.h"
 
@@ -224,6 +225,32 @@ static void cmd_uptime(char *args) {
     console_write(" ms\n");
 }
 
+static void write_2digits(uint64_t v) {
+    if (v < 10) {
+        console_write("0");
+    }
+    console_write_dec(v);
+}
+
+static void cmd_date(char *args) {
+    (void)args;
+    rtc_time_t t;
+    rtc_read(&t);
+
+    console_write_dec(t.year);
+    console_write("-");
+    write_2digits(t.month);
+    console_write("-");
+    write_2digits(t.day);
+    console_write(" ");
+    write_2digits(t.hour);
+    console_write(":");
+    write_2digits(t.minute);
+    console_write(":");
+    write_2digits(t.second);
+    console_write(" UTC\n");
+}
+
 static void cmd_mouse(char *args) {
     (void)args;
     uint8_t b = mouse_buttons();
@@ -249,6 +276,7 @@ static const command_t commands[] = {
     {"meminfo", "", cmd_meminfo},
     {"memmap", "", cmd_memmap},
     {"uptime", "", cmd_uptime},
+    {"date", "", cmd_date},
     {"mouse", "", cmd_mouse},
 };
 

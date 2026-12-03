@@ -12,6 +12,7 @@
 #include "pic.h"
 #include "pit.h"
 #include "pmm.h"
+#include "rtc.h"
 #include "serial.h"
 #include "shell.h"
 #include "task.h"
@@ -91,6 +92,10 @@ void kernel_main(uint32_t mb_info_addr) {
     mouse_init();
     pit_init(100);
     __asm__ volatile("sti");
+    rtc_init();
+    serial_write("rtc: unix time ");
+    serial_write_dec(rtc_now());
+    serial_write("\n");
 
     task_init();
     task_create("demo_a", demo_a);
