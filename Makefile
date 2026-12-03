@@ -13,7 +13,7 @@ BUILD   := build
 KERNEL  := $(BUILD)/sparks.kernel
 ISO     := sparks.iso
 
-SRCS    := $(wildcard kernel/boot/*.S) $(wildcard kernel/src/*.c)
+SRCS    := $(wildcard kernel/boot/*.S) $(wildcard kernel/src/*.c) $(wildcard kernel/user/*.S)
 OBJS    := $(patsubst kernel/%,$(BUILD)/%,$(addsuffix .o,$(basename $(SRCS))))
 
 MKRESCUE := $(shell command -v grub2-mkrescue >/dev/null 2>&1 && echo grub2-mkrescue || echo grub-mkrescue)
@@ -45,9 +45,11 @@ run: iso
 	$(QEMU)
 
 # headless boot, serial log on stdout. fails unless the window manager came up
+# and the ring 3 hello got through its syscalls
 boot-test: iso
 	timeout 20 $(QEMU) -display none -no-reboot | tee $(BUILD)/boot.log
 	grep -q 'wm: desktop up' $(BUILD)/boot.log
+	grep -q 'user: hello from ring 3' $(BUILD)/boot.log
 
 debug: iso
 	$(QEMU) -s -S

@@ -18,6 +18,9 @@ typedef enum {
 void task_init(void);
 // returns the pid, or -1 if we're out of slots or heap
 int task_create(const char *name, task_entry_t entry);
+// space is taken over by the task and freed when it dies, but only if this
+// succeeds. starts in ring 3 at rip with the given stack
+int task_create_user(const char *name, uint64_t space, uint64_t rip, uint64_t rsp);
 void task_yield(void);
 __attribute__((noreturn)) void task_exit(void);
 

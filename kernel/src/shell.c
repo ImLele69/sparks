@@ -11,6 +11,7 @@
 #include "rtc.h"
 #include "shell.h"
 #include "task.h"
+#include "user.h"
 
 #define LINE_MAX 128
 #define HISTORY_SIZE 16
@@ -185,6 +186,24 @@ static void cmd_spawn(char *args) {
     console_write("\n");
 }
 
+static void cmd_run(char *args) {
+    int pid = user_spawn(args);
+
+    if (pid == -2) {
+        console_write("usage: run <hello|spin>\n");
+        return;
+    }
+    if (pid < 0) {
+        console_write("run: out of task slots or memory\n");
+        return;
+    }
+
+    console_write(args);
+    console_write(" started in ring 3, pid ");
+    console_write_dec((uint64_t)pid);
+    console_write("\n");
+}
+
 static void cmd_kill(char *args) {
     uint32_t pid;
 
@@ -272,6 +291,7 @@ static const command_t commands[] = {
     {"echo", "<text>", cmd_echo},
     {"ps", "", cmd_ps},
     {"spawn", "<counter|busy|heap> [name]", cmd_spawn},
+    {"run", "<hello|spin>", cmd_run},
     {"kill", "<pid>", cmd_kill},
     {"meminfo", "", cmd_meminfo},
     {"memmap", "", cmd_memmap},

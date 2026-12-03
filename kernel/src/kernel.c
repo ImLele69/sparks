@@ -19,6 +19,7 @@
 #include "syscall.h"
 #include "task.h"
 #include "terminal.h"
+#include "user.h"
 #include "wm.h"
 
 #define HEAP_BASE 0x200000000ULL // 8GiB, well clear of everything else
@@ -102,6 +103,7 @@ void kernel_main(uint32_t mb_info_addr) {
     task_init();
     task_create("demo_a", demo_a);
     task_create("demo_b", demo_b);
+    user_spawn("hello");
     task_sleep_ms(400);
     serial_write("sched: kernel_main is back\n");
 

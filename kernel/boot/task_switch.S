@@ -37,3 +37,17 @@ task_trampoline:
     sti
     call *%rax
     call task_exit
+
+// void enter_user(uint64_t rip, uint64_t rsp)
+//
+// drops to ring 3 by faking the frame an interrupt from user mode would have
+// left, iretq does the rest
+.global enter_user
+enter_user:
+    cli
+    pushq $(0x18 | 3)   // ss, user data
+    push %rsi
+    pushq $0x202        // rflags, just IF
+    pushq $(0x20 | 3)   // cs, user code
+    push %rdi
+    iretq

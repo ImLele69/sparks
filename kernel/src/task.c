@@ -17,6 +17,8 @@ typedef struct {
     uint64_t rsp;
     uint8_t *stack; // NULL for kernel_main, it runs on the boot.S stack
     uint64_t cr3;   // the kernel space, unless the task owns one
+    uint64_t user_rip;
+    uint64_t user_rsp;
     task_state_t state;
     uint64_t wake_tick;
     uint32_t pid;
@@ -26,6 +28,7 @@ typedef struct {
 
 extern void task_switch(uint64_t *old_rsp, uint64_t new_rsp);
 extern void task_trampoline(void);
+extern void enter_user(uint64_t rip, uint64_t rsp) __attribute__((noreturn));
 
 static task_t tasks[TASK_MAX];
 static int current_task = 0;
@@ -98,7 +101,7 @@ void task_init(void) {
     scheduler_ready = 1;
 }
 
-int task_create(const char *name, task_entry_t entry) {
+static int create(const char *name, task_entry_t entry, uint64_t cr3, uint64_t user_rip, uint64_t user_rsp) {
     uint8_t *stack = kmalloc(TASK_STACK_SIZE);
     if (stack == NULL) {
         return -1;
@@ -132,7 +135,9 @@ int task_create(const char *name, task_entry_t entry) {
     task_t *t = &tasks[slot];
     t->rsp = (uint64_t)sp;
     t->stack = stack;
-    t->cr3 = paging_kernel_space();
+    t->cr3 = cr3;
+    t->user_rip = user_rip;
+    t->user_rsp = user_rsp;
     t->wake_tick = 0;
     t->pid = next_pid++;
     t->system = 0;
@@ -142,6 +147,20 @@ int task_create(const char *name, task_entry_t entry) {
     int pid = (int)t->pid;
     irq_restore(flags);
     return pid;
+}
+
+int task_create(const char *name, task_entry_t entry) {
+    return create(name, entry, paging_kernel_space(), 0, 0);
+}
+
+// first thing a user task runs, still in ring 0 but already in its own space
+static void user_entry(void) {
+    task_t *t = &tasks[current_task];
+    enter_user(t->user_rip, t->user_rsp);
+}
+
+int task_create_user(const char *name, uint64_t space, uint64_t rip, uint64_t rsp) {
+    return create(name, user_entry, space, rip, rsp);
 }
 
 // called by tasks and by IRQ0. picking and switching happen with irqs off,
