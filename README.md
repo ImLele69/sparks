@@ -134,6 +134,7 @@ erasing it is just another copy from the back buffer, no save-under.
     spawn <type> [name]  start a test task: counter, busy (never yields), heap
     kill <pid>           kernel_main, idle and wm are protected
     meminfo / memmap     PMM stats / multiboot2 memory map
+    date                 wall clock from the CMOS RTC, in UTC
     uptime / mouse / echo / clear
 
 arrows, home/end, delete and a 16 entry history all work. `spawn busy` is the

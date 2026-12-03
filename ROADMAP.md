@@ -26,4 +26,3 @@ run programs that aren't compiled into it.
 - APIC, then SMP
 - per-window dirty rectangles in the wm
 - apps in ring 3 talking to the wm through syscalls
-- a real clock from the RTC instead of uptime in the taskbar

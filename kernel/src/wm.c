@@ -8,7 +8,7 @@
 #include "keyboard.h"
 #include "kstring.h"
 #include "mouse.h"
-#include "pit.h"
+#include "rtc.h"
 #include "serial.h"
 #include "sync.h"
 #include "task.h"
@@ -399,9 +399,10 @@ static void draw_window(surface_t *s, window_t *win, int focused) {
     gfx_blit(s, win->x, win->y, &win->surface);
 }
 
-static void format_uptime(char *buf) {
-    uint64_t secs = pit_get_uptime_ms() / 1000;
-    uint64_t parts[3] = {secs / 3600 % 100, secs / 60 % 60, secs % 60};
+static void format_clock(char *buf) {
+    rtc_time_t t;
+    rtc_from_unix(rtc_now(), &t);
+    uint8_t parts[3] = {t.hour, t.minute, t.second};
 
     for (int i = 0; i < 3; i++) {
         buf[i * 3] = (char)('0' + parts[i] / 10);
@@ -435,7 +436,7 @@ static void draw_taskbar(surface_t *s) {
     }
 
     char clock[9];
-    format_uptime(clock);
+    format_clock(clock);
     gfx_draw_text(s, (int32_t)screen_w - gfx_text_width(clock, 1) - 16, y + (TASKBAR_H - FONT_HEIGHT) / 2, clock, 1,
                   col_bar_text, GFX_TRANSPARENT);
 }
@@ -467,7 +468,7 @@ static void wm_loop(void) {
         reap_windows();
         process_input();
 
-        uint64_t second = pit_get_uptime_ms() / 1000;
+        uint64_t second = rtc_now();
         if (second != last_second) {
             last_second = second;
             need_redraw = 1;
