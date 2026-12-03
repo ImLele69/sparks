@@ -4,6 +4,7 @@
 #include "gdt.h"
 #include "heap.h"
 #include "kstring.h"
+#include "paging.h"
 #include "pit.h"
 #include "sync.h"
 #include "task.h"
@@ -14,6 +15,7 @@
 typedef struct {
     uint64_t rsp;
     uint8_t *stack; // NULL for kernel_main, it runs on the boot.S stack
+    uint64_t cr3;   // the kernel space, unless the task owns one
     task_state_t state;
     uint64_t wake_tick;
     uint32_t pid;
@@ -43,6 +45,10 @@ static void reap_dead(void) {
         if (tasks[i].state == TASK_DEAD && i != current_task) {
             kfree(tasks[i].stack);
             tasks[i].stack = NULL;
+            if (tasks[i].cr3 != paging_kernel_space()) {
+                paging_free_space(tasks[i].cr3);
+            }
+            tasks[i].cr3 = 0;
             tasks[i].state = TASK_UNUSED;
         }
     }
@@ -74,6 +80,7 @@ void task_init(void) {
     current_task = 0;
     tasks[0].rsp = 0; // filled in by the first task_switch
     tasks[0].stack = NULL;
+    tasks[0].cr3 = paging_kernel_space();
     tasks[0].state = TASK_READY;
     tasks[0].pid = next_pid++;
     tasks[0].system = 1;
@@ -124,6 +131,7 @@ int task_create(const char *name, task_entry_t entry) {
     task_t *t = &tasks[slot];
     t->rsp = (uint64_t)sp;
     t->stack = stack;
+    t->cr3 = paging_kernel_space();
     t->wake_tick = 0;
     t->pid = next_pid++;
     t->system = 0;
@@ -160,6 +168,11 @@ void task_yield(void) {
         // kernel_main never goes to ring 3, so it doesn't need an rsp0
         if (tasks[next].stack != NULL) {
             tss_set_rsp0((uint64_t)(tasks[next].stack + TASK_STACK_SIZE));
+        }
+        // both stacks are on the kernel heap, mapped in every space, so it's
+        // fine to change spaces before actually switching
+        if (tasks[next].cr3 != tasks[prev].cr3) {
+            __asm__ volatile("mov %0, %%cr3" : : "r"(tasks[next].cr3) : "memory");
         }
         task_switch(&tasks[prev].rsp, tasks[next].rsp);
     }
