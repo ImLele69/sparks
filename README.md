@@ -1,5 +1,7 @@
 # Sparks
 
+[![build](https://github.com/ImLele69/sparks/actions/workflows/build.yml/badge.svg)](https://github.com/ImLele69/sparks/actions/workflows/build.yml)
+
 Hobby x86_64 kernel I wrote from scratch, mostly to figure out what actually
 happens between GRUB jumping into your code and having a shell with windows on
 screen. C plus some AT&T asm, no libc, no code borrowed from other kernels.
@@ -16,8 +18,9 @@ so check the limitations at the bottom before expecting too much
     make CC=gcc LD=gcc run
 
 you'll need gcc, binutils, grub2-mkrescue, xorriso, mtools and
-qemu-system-x86_64. On Debian/Ubuntu the grub tool is called grub-mkrescue,
-just change it in the iso target.
+qemu-system-x86_64. On Debian/Ubuntu the grub tool is called grub-mkrescue and
+the Makefile picks whichever one it finds (you also need grub-pc-bin there,
+or the iso won't boot on BIOS)
 
 Host gcc works fine, the kernel is built with `-ffreestanding -nostdlib
 -mno-red-zone` and no SSE so nothing from the host gets in. If you want a real
@@ -25,7 +28,7 @@ x86_64-elf cross compiler there's `toolchain/build.sh`, it builds binutils and
 gcc into `toolchain/cross` (takes a while, go get a coffee). After that `source
 env.sh` and the Makefile will pick it up by itself.
 
-    make boot-test   # headless, serial log on stdout, quits after 20s
+    make boot-test   # headless, serial log on stdout, fails if the desktop never comes up
     make debug       # qemu waits for gdb on :1234
     make clean
 

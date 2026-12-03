@@ -1,0 +1,18 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc binutils make \
+            grub-common grub-pc-bin xorriso mtools qemu-system-x86
+      - run: make CC=gcc LD=gcc
+      - run: make CC=gcc LD=gcc boot-test

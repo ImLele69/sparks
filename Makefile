@@ -5,9 +5,9 @@ TARGET  := x86_64-elf
 CC      := $(shell command -v $(TARGET)-gcc >/dev/null 2>&1 && echo $(TARGET)-gcc || echo gcc)
 LD      := $(CC)
 
-CFLAGS  := -std=gnu11 -ffreestanding -O2 -g -Wall -Wextra -mno-red-zone -mno-mmx -mno-sse -mno-sse2 \
+CFLAGS  := -std=gnu11 -ffreestanding -fno-pie -O2 -g -Wall -Wextra -mno-red-zone -mno-mmx -mno-sse -mno-sse2 \
            -Ikernel/include -MMD -MP
-LDFLAGS := -ffreestanding -O2 -nostdlib -lgcc
+LDFLAGS := -ffreestanding -O2 -nostdlib -no-pie -lgcc
 
 BUILD   := build
 KERNEL  := $(BUILD)/sparks.kernel
@@ -15,6 +15,8 @@ ISO     := sparks.iso
 
 SRCS    := $(wildcard kernel/boot/*.S) $(wildcard kernel/src/*.c)
 OBJS    := $(patsubst kernel/%,$(BUILD)/%,$(addsuffix .o,$(basename $(SRCS))))
+
+MKRESCUE := $(shell command -v grub2-mkrescue >/dev/null 2>&1 && echo grub2-mkrescue || echo grub-mkrescue)
 
 QEMU    := qemu-system-x86_64 -cdrom $(ISO) -serial stdio
 
@@ -37,14 +39,15 @@ iso: $(KERNEL)
 	mkdir -p iso/boot/grub
 	cp $(KERNEL) iso/boot/sparks.kernel
 	cp grub.cfg iso/boot/grub/grub.cfg
-	grub2-mkrescue -o $(ISO) iso
+	$(MKRESCUE) -o $(ISO) iso
 
 run: iso
 	$(QEMU)
 
-# headless boot, serial log on stdout. quickest way to check we still reach the shell
+# headless boot, serial log on stdout. fails unless the window manager came up
 boot-test: iso
-	timeout 20 $(QEMU) -display none -no-reboot
+	timeout 20 $(QEMU) -display none -no-reboot | tee $(BUILD)/boot.log
+	grep -q 'wm: desktop up' $(BUILD)/boot.log
 
 debug: iso
 	$(QEMU) -s -S
